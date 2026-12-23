@@ -1,4 +1,3 @@
-import Editor from './admin';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import projects from './config/projects';
@@ -19,48 +18,42 @@ function SignIn({ done, fixed }) {
   const r = fixed||role;
   async function submit(e){ const d=values(e); setMsg('Please wait…');
     try { const me=await (await post(isNew&&r==='user'?'/register':'/login',{...d,role:r})).json(); save('me',me); done(me); } catch(x){ setMsg(x.message); } }
-  return <>{!fixed&&<p>{[['user','Customer'],['collab','Collaborator'],['admin','Admin']].map(([v,n])=><button type="button" key={v} className={'btn '+(r===v?'':'ghost')} onClick={()=>{setRole(v);setNew(false);setMsg('')}}>{n}</button>)}</p>}
+  return <>{!fixed&&<p>{[['user','Customer'],['collab','Collaborator']].map(([v,n])=><button type="button" key={v} className={'btn '+(r===v?'':'ghost')} onClick={()=>{setRole(v);setNew(false);setMsg('')}}>{n}</button>)}</p>}
     <form onSubmit={submit}>{isNew&&<Field label="Full name" name="name"/>}<Field label="Email" name="email" type="email"/><Field label="Password" name="password" type="password" minLength="8"/>
     <button className="btn wide">{isNew?'Create account':'Sign in'}</button></form>
     {r==='user'&&<button className="btn ghost" onClick={()=>setNew(!isNew)}>{isNew?'I already have an account':'Create a customer account'}</button>}<p role="status">{msg}</p></>;
 }
 
-const getCatalogue = () => [...projects.map(p=>p.name+' style template'),'Business website','Web application','E-commerce development','SaaS development','Website redesign','Maintenance and support'];
+const groups = () => [
+  ['Website templates', projects.map(p=>p.name+' style template')],
+  ['Build', ['Business website','Web application','E-commerce development','SaaS development']],
+  ['Care', ['Website redesign','Maintenance and support']]];
 export function Shop() {
-  const catalogue = getCatalogue();
   const [cart,setCart]=useState(()=>load('cart')||[]), [me,setMe]=useState(()=>load('me')), [msg,setMsg]=useState(''), [sent,setSent]=useState(false), [busy,setBusy]=useState(false);
   const update = c => { setCart(c); save('cart',c); };
   async function order(e){ const d=values(e); setBusy(true); setMsg('');
     try { await post('/orders',{...d,items:cart}); update([]); setSent(true); } catch(x){ setMsg(x.message); } setBusy(false); }
   if(sent) return <section className="page"><h1>Order received</h1><p>Our team will connect with you shortly.</p><Link className="btn" to="/account">View my orders</Link></section>;
-  return <section className="page"><h2>Choose templates and services</h2>
-    <div className="rows">{catalogue.map(x=><p key={x} className="item">{x}<button className="btn ghost" onClick={()=>update(cart.includes(x)?cart.filter(i=>i!==x):[...cart,x])}>{cart.includes(x)?'Remove':'Add to cart'}</button></p>)}</div>
-    <h2>Your cart ({cart.length})</h2><p>{cart.join(', ')||'Add a template or service to continue.'}</p><p>We confirm the price with you before any work starts.</p>
+  return <section className="page"><h1>Build your package</h1><p>Pick what you need. We agree the scope and price with you before any work starts.</p>
+    <div className="builder"><div>{groups().map(([g,items])=><fieldset key={g}><legend>{g}</legend>{items.map(x=><label className="pick" key={x}><input type="checkbox" checked={cart.includes(x)} onChange={()=>update(cart.includes(x)?cart.filter(i=>i!==x):[...cart,x])}/>{x}</label>)}</fieldset>)}</div>
+    <aside className="summary"><h3>Your package</h3>{cart.length?<ul>{cart.map(x=><li key={x}>{x}</li>)}</ul>:<p>Nothing added yet.</p>}
     {cart.length>0&&(!me?<><p>Sign in to submit your order.</p><SignIn fixed="user" done={setMe}/></>:me.role!=='user'?<p>Sign out, then use a customer account to order.</p>:
-      <form onSubmit={order}><Field label="Phone" name="phone" type="tel"/><label className="wide">What do you need?<textarea name="note" rows="4" required/></label><button className="btn" disabled={busy}>{busy?'Submitting…':'Submit order'}</button></form>)}
-    <p role="status">{msg}</p></section>;
+      <form onSubmit={order}><Field label="Phone" name="phone" type="tel"/><label>What do you need?<textarea name="note" rows="4" required/></label><button className="btn" disabled={busy}>{busy?'Submitting…':'Submit order'}</button></form>)}
+    <p role="status">{msg}</p></aside></div></section>;
 }
 
 export function Account() {
-  const [me,setMe]=useState(()=>load('me')), [orders,setOrders]=useState(null), [team,setTeam]=useState([]), [msg,setMsg]=useState('');
-  const refresh = async () => { try { setOrders(await (await api('/orders')).json()); if(me.role==='admin') setTeam(await (await api('/collabs')).json()); } catch(x){ setMsg(x.message); } };
+  const [me,setMe]=useState(()=>load('me')), [orders,setOrders]=useState(null), [msg,setMsg]=useState('');
+  const refresh = async () => { try { setOrders(await (await api('/orders')).json()); } catch(x){ setMsg(x.message); } };
   useEffect(()=>{ me&&refresh(); },[me]);
   const run = async f => { setMsg('Saving…'); try { await f(); await refresh(); setMsg('Saved.'); } catch(x){ setMsg(x.message); } };
-  if(!me) return <section className="page"><h2>Sign in</h2><SignIn done={setMe}/></section>;
-  const upload = (e,id) => { e.preventDefault(); const f=e.currentTarget, file=f.file.files[0];
-    run(()=>api(`/orders/${id}/work?url=${encodeURIComponent(f.url.value)}`,{method:'PUT',headers:{'Content-Type':'application/octet-stream'},body:file})); };
-  const download = o => run(async()=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(await (await api(`/orders/${o.id}/file`)).blob()); a.download=o.filename; a.click(); });
-  return <section className="page"><h2>{me.role==='admin'?'Admin panel':me.role==='collab'?'Assigned projects':'My orders'}</h2>
-    <p>Signed in as {me.name}. <button className="btn ghost" onClick={()=>{localStorage.removeItem('me');setMe(null);setOrders(null);setTeam([]);setMsg('')}}>Sign out</button></p><p role="status">{msg}</p>
-    {me.role==='admin'&&<details><summary>Add a collaborator</summary><form onSubmit={e=>{const d=values(e),f=e.currentTarget;run(async()=>{await post('/collabs',d);f.reset();});}}><Field label="Name" name="name"/><Field label="Email" name="email" type="email"/><Field label="Temporary password" name="password" minLength="8"/><button className="btn">Add collaborator</button></form></details>}
-    {me.role==='admin'&&<Editor/>}
+  if(!me) return <section className="page"><h1>Sign in</h1><SignIn done={setMe}/></section>;
+  const upload = (e,id) => { e.preventDefault(); const f=e.currentTarget;
+    run(()=>api(`/orders/${id}/work?url=${encodeURIComponent(f.url.value)}`,{method:'PUT',headers:{'Content-Type':'application/octet-stream'},body:f.file.files[0]})); };
+  return <section className="page"><h1>{me.role==='collab'?'Assigned projects':'My orders'}</h1>
+    <p>Signed in as {me.name}. <button className="btn ghost" onClick={()=>{localStorage.removeItem('me');setMe(null);setOrders(null);setMsg('')}}>Sign out</button></p><p role="status">{msg}</p>
     {orders?.length===0&&<p>Nothing here yet.</p>}
     {orders?.map(o=><article className="card" key={o.id}><h3>Order #{o.id}: {o.status}</h3><p>{o.items.join(', ')}</p><p>{o.note}</p>
-      {me.role==='admin'&&<><p>{o.name}, {o.email}, {o.phone}</p>
-        <label>Assign to<select value={o.assignee||''} onChange={e=>run(()=>post('/orders/'+o.id,{assignee:e.target.value,status:'In progress'},'PATCH'))}><option value="" disabled>Choose collaborator</option>{team.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
-        <button className="btn ghost" onClick={()=>run(()=>post('/orders/'+o.id,{status:'Completed'},'PATCH'))}>Mark completed</button></>}
-      {me.role!=='user'&&o.url&&<p><a href={o.url} target="_blank" rel="noreferrer">Open project link</a></p>}
-      {me.role!=='user'&&o.filename&&<button className="btn ghost" onClick={()=>download(o)}>Download ZIP</button>}
       {me.role==='collab'&&<form onSubmit={e=>upload(e,o.id)}><label>Project ZIP (up to 10 MB)<input type="file" name="file" accept=".zip"/></label><label>Or live link<input type="url" name="url"/></label><button className="btn">Upload work</button></form>}</article>)}</section>;
 }
 

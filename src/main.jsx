@@ -3,8 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Routes, Route, Link, useParams, useLocation } from 'react-router-dom';
 import site from './config/site';
 import projects from './config/projects';
-import { Shop, Account, Policy, API } from './app';
-import { apply } from './content';
+import { Shop, Account, Policy } from './app';
+import Showcase from './showcase';
 import './styles.css';
 
 const nav = [['Home','top'],['Services','services'],['Work','work'],['Process','process'],['About','about'],['Contact','contact']];
@@ -26,6 +26,7 @@ const faqs = [
  ['How do I get a quotation?','Fill in the enquiry form below.'],
  ['Do you help with hosting and deployment?','Yes. Hosting and domain fees are discussed separately.']];
 
+const mail = () => 'mailto:'+site.email+'?subject=Project enquiry';
 const Logo = () => { const [bad,setBad] = useState(false); return <Link to="/#top" className="logo">{bad ? 'BUILDSHIFT' : <img src="/assets/brand/buildshift-logo.png" alt="BUILDSHIFT" onError={()=>setBad(true)}/>}</Link>; };
 
 function Header() {
@@ -33,10 +34,10 @@ function Header() {
   useEffect(() => { setOpen(false); hash ? document.getElementById(hash.slice(1))?.scrollIntoView() : window.scrollTo(0,0); }, [pathname,hash,key]);
   useEffect(() => { const o = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && setActive(e.target.id)), { rootMargin:'-45% 0px -50%' });
     nav.forEach(([,id]) => { const el = document.getElementById(id); el && o.observe(el); }); return () => o.disconnect(); }, [pathname]);
-  return <header><Logo/>
+  return <><div className="topbar"><span>Web development and digital solutions</span><a href={mail()}>{site.email}</a></div><header><Logo/>
     <button className="menu" aria-expanded={open} aria-controls="nav" onClick={()=>setOpen(!open)}>{open?'Close':'Menu'}</button>
     <nav id="nav" className={open?'open':''}>{nav.map(([n,id]) => <Link key={id} to={'/#'+id} aria-current={pathname==='/'&&active===id?'true':undefined}>{n}</Link>)}
-      <Link to="/shop">Order</Link><Link to="/account">Sign in</Link><Link className="btn" to="/#contact">Let’s talk ↗</Link></nav></header>;
+      <Link to="/shop">Order</Link><Link to="/account">Sign in</Link><Link className="btn" to="/#contact">Start a project</Link></nav></header></>;
 }
 
 const Shot = ({p,i=0}) => <figure className="browser"><div><i/><i/><i/></div>{p.images[i] ? <img src={p.images[i]} alt={p.name+' screenshot'} loading="lazy"/> : <p><b>{p.name}</b>Screenshot coming soon</p>}</figure>;
@@ -72,12 +73,12 @@ function Contact() {
 }
 
 const Home = () => <>
-  <section id="top" className="hero"><div><p>Web development and digital solutions</p><h1>Build beyond ordinary.</h1>
-    <h3>We build digital experiences that move businesses forward.</h3>
-    <p>From business websites to web applications, BUILDSHIFT turns ideas into modern digital products designed to perform and grow.</p>
-    <Link className="btn" to="/#contact">Start a project</Link> <Link className="btn ghost" to="/#work">Explore our work</Link></div>
-    <pre aria-hidden="true">{`const you = {\n  idea: 'ready',\n  site: null\n};\n\nbuildshift(you)\n  .design()\n  .develop()\n  .launch();`}</pre></section>
+  <section id="top" className="hero"><div><h1>Build beyond ordinary.</h1>
+    <p>We build business websites and web applications that move your business forward.</p>
+    <Link className="btn" to="/#contact">Start a project</Link><Link className="btn ghost" to="/shop">Build your package</Link><a className="btn ghost" href={mail()}>Send us a mail</a></div>
+    <div className="brandpanel"><img src="/assets/brand/buildshift-logo.png" alt="BUILDSHIFT logo"/></div></section>
   <ul className="strip">{['Responsive development','Modern technologies','Performance focused','Business-oriented solutions'].map(x=><li key={x}>{x}</li>)}</ul>
+  <Showcase/>
   <section id="services"><h2>Digital solutions built around your business.</h2><div className="rows">{services.map(([t,d])=><details key={t} name="s"><summary>{t}</summary><p>{d}</p><Link to="/#contact">Ask about this service</Link></details>)}</div></section>
   <section id="work"><h2>A few things we’ve built.</h2><p>These are concept projects created by BUILDSHIFT, not client work.</p>
     {projects.map(p=><article className="project" key={p.slug}><Shot p={p}/><div><h3>{p.name}</h3><p>{p.category} (concept)</p><p>{p.text}</p>{p.stack.length>0&&<p>{p.stack.join(', ')}</p>}
@@ -99,14 +100,11 @@ function Detail() {
 const NotFound = () => <section className="page"><h1>Page not found</h1><Link className="btn" to="/">Go to the homepage</Link></section>;
 
 function App() {
-  const [,setVersion] = useState(0);
-  useEffect(() => { const update = () => setVersion(v=>v+1); addEventListener('content',update);
-    fetch(API+'/content').then(r=>r.ok?r.json():null).then(apply).catch(()=>{}); return () => removeEventListener('content',update); }, []);
   return <BrowserRouter><Header/><main>
   <Routes><Route path="/" element={<Home/>}/><Route path="/work/:slug" element={<Detail/>}/><Route path="/shop" element={<Shop/>}/><Route path="/account" element={<Account/>}/><Route path="/privacy" element={<Policy type="privacy"/>}/><Route path="/terms" element={<Policy type="terms"/>}/><Route path="*" element={<NotFound/>}/></Routes></main>
   <footer><Logo/><p>Build beyond ordinary.</p>{site.email&&<p><a href={'mailto:'+site.email}>{site.email}</a></p>}{[site.phone,site.location].filter(Boolean).map(x=><p key={x}>{x}</p>)}
     {site.socials.map(s=><a key={s.url} href={s.url}>{s.label}</a>)}<p>© {new Date().getFullYear()} BUILDSHIFT. All rights reserved.</p><Link to="/privacy">Privacy policy</Link> <Link to="/terms">Terms</Link> <a href="#root">Back to top</a></footer>
-  {site.whatsapp && <a className="btn wa" href={`https://wa.me/${site.whatsapp}?text=${encodeURIComponent('Hi BUILDSHIFT, I’d like to discuss a project.')}`} target="_blank" rel="noreferrer">WhatsApp</a>}
+  <a className="btn wa" href={mail()}>Send us a mail</a>
 </BrowserRouter>;
 }
 createRoot(document.getElementById('root')).render(<App/>);
