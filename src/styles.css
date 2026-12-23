@@ -69,3 +69,14 @@ html[data-theme=light] .card b{color:#5b2fc0}
 html[data-theme=light] :is(.btn.line,.page .chips button:not([aria-pressed=true])){color:#1d1a2b;border-color:#1d1a2b55}
 html[data-theme=light] .cta h3{color:#1d1a2b}
 @media(max-width:800px){header .logo img{height:72px}header nav.open{order:3}}
+/* compact bar, large logo, slide-in menu */
+header{padding-top:0;padding-bottom:0;min-height:88px;flex-wrap:nowrap}header .logo img{height:80px;width:auto;max-width:52vw;object-fit:contain}html{scroll-padding-top:104px}
+.mode{display:grid;place-items:center;width:44px;height:44px;padding:0}
+.burger{display:none;width:44px;height:44px;background:none;border:0;padding:10px}.burger i{display:block;height:2px;background:#fff;margin:5px 0;border-radius:2px}
+.shade{position:fixed;inset:0;z-index:11;background:#0009;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+.drawer{position:fixed;top:0;right:0;bottom:0;z-index:12;width:min(84vw,340px);overflow-y:auto;background:#121114;color:#fff;padding:16px 24px 32px;transform:translateX(100%);visibility:hidden;transition:transform .28s ease,visibility .28s;display:flex;flex-direction:column}
+.shade.on,.drawer.on{opacity:1;visibility:visible}.drawer.on{transform:none}
+.drawer .x{align-self:flex-end;width:44px;height:44px;background:none;border:0;color:#fff;font-size:1.3rem}.drawer details{border-bottom:1px solid #ffffff1f}.drawer a{display:block;color:#cbc7d9;text-decoration:none;padding:10px 0}
+.drawer .find{background:none;border:0;border-bottom:1px solid #ffffff1f;color:#fff;text-align:left;padding:1rem 0;font-weight:600}.drawer .btn{margin-top:24px;flex:none}
+@media(max-width:900px){header nav,header nav.open,.actions>.btn{display:none}.burger{display:block}header{min-height:72px}header .logo img{height:64px}}
+@media(prefers-reduced-motion:reduce){.drawer,.shade{transition:none}}
