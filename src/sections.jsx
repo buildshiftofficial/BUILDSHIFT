@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import industries from './data';
-import projects from './config/projects';
+import Landing from './landing';
 import { View, Demo } from './views';
 
 export const book = d => dispatchEvent(new CustomEvent('book',{detail:d||{}}));
@@ -18,7 +18,7 @@ const steps = [['Book','Tell us your business and goal.'],['Plan','We agree scre
 
 export function Home() {
   const [pick,setPick]=useState('0/0'), [call,setCall]=useState(0), [sent,setSent]=useState(false), [pi,pn]=pick.split('/').map(Number), c=calls[call], cg=industries[c[2]];
-  return <><Hero g={industries[0]} title="Software that fits the way you work." text="Websites and business systems built around your team. Try the screens, then book yours."/>
+  return <><Landing/>
     <section id="businesses"><h2>Systems that work together</h2><p>Start with the one you need most and add the rest later.</p><div className="cards">{systems.map(([i,n,t,d])=><Card key={t} g={industries[i]} n={n} title={t} text={d}/>)}</div></section>
     <section><h2>Pick your business. See your screens.</h2><div className="picker"><label>What do you run?<select value={pick} onChange={e=>setPick(e.target.value)}>{industries.map((g,i)=><optgroup key={g.slug} label={g.name}>{g.list.map((b,n)=><option key={b[0]} value={i+'/'+n}>{b[0]}</option>)}</optgroup>)}</select></label><Link className="btn" to={`/${industries[pi].slug}/${pn}`}>Show me my screens</Link></div>
       <div className="cards"><Card g={industries[pi]} n={pn}/><Card g={industries[1]} n={0}/><Card g={industries[6]} n={0}/></div>
@@ -26,7 +26,6 @@ export function Home() {
     <section><h2>The phone rings. The right record opens.</h2><div className="tabs">{calls.map((x,i)=><button key={x[0]} aria-pressed={call===i} onClick={()=>{setCall(i);setSent(false)}}><b>{x[0]}</b><span>{x[1]}</span></button>)}</div>
       <div className="record" style={{'--a':cg.color}}><aside><b>{cg.name}</b>{cg.stages.map(x=><span key={x}>{x}</span>)}</aside><div><p>On call with {cg.who[call]}</p><h3>“{c[1]}”</h3><div className="card"><b>{c[3]}</b><br/><button className="btn" onClick={()=>setSent(true)}>{sent?'Sent ✓':'Send update'}</button></div></div></div></section>
     <section id="process"><h2>Book. Plan. Build. Run.</h2><ol className="steps">{steps.map(([t,d])=><li key={t}><h3>{t}</h3><p>{d}</p></li>)}</ol></section>
-    <section id="projects"><h2>Concept projects</h2><p>Demonstration work, not client work.</p><div className="cards">{projects.map(p=><div className="card" key={p.slug}><h3>{p.name}</h3><p>{p.text}</p>{p.liveUrl?<a href={p.liveUrl} target="_blank" rel="noreferrer">View project</a>:<p>Live link coming soon</p>}</div>)}</div></section>
     <section id="questions"><h2>Questions</h2>{[['What does it cost?','It depends on scope. Book and we will quote.'],['Can screens be changed?','Yes, they are starting points.'],['Do you help with hosting?','Yes. Hosting and domain costs are discussed separately.']].map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}</section></>;
 }
 
