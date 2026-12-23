@@ -55,3 +55,17 @@ em,small,.record p,.card b{color:#b9a3ee}body{font-variant-numeric:tabular-nums}
 .lead .devices{color:#1d1a2b}.lead .pane p{color:#5b586b}.lead{grid-template-columns:1fr 1.25fr}.tech{font-size:.9rem;margin-top:24px}.four button b{margin-bottom:4px}
 section{padding:64px max(5vw,calc((100% - 1200px)/2))}
 @media(max-width:1000px){.lead{grid-template-columns:minmax(0,1fr)}}
+/* bigger logo, readable chips, light theme */
+header{flex-wrap:wrap;gap:12px}header .logo img{height:104px}html{scroll-padding-top:128px}
+.actions{display:flex;gap:8px;align-items:center}.mode{background:none;color:#fff;border:1px solid #ffffff40;border-radius:8px;padding:.6rem .9rem}
+.page .chips button{background:var(--s);color:#f7f5fc;border:1.5px solid #ffffff30}.page .chips [aria-pressed=true]{background:var(--a);border-color:var(--a);color:#fff}
+.page>a{color:#b9a3ee}
+header,footer{background:#121114!important;color:#fff}footer p{color:#bbb7ca}
+html[data-theme=light]{--bg:#fff;--s:#f6f5f9;--line:#1d1a2b1f;--t2:#55525e}
+html[data-theme=light] body,html[data-theme=light] section{color:#1d1a2b}
+html[data-theme=light] :is(em,small,.record p,.card b,.page>a){color:#5b2fc0}
+html[data-theme=light] :is(.card,.tabs button,.record,.record .card,.mega,.modal>div,.four button,.work>a,.work span b,.trio li b,.four b,.mega a,.list a){color:#1d1a2b}
+html[data-theme=light] .card b{color:#5b2fc0}
+html[data-theme=light] :is(.btn.line,.page .chips button:not([aria-pressed=true])){color:#1d1a2b;border-color:#1d1a2b55}
+html[data-theme=light] .cta h3{color:#1d1a2b}
+@media(max-width:800px){header .logo img{height:72px}header nav.open{order:3}}

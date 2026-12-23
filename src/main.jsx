@@ -14,6 +14,12 @@ const themes = { Violet:'#6b3fe0', Teal:'#0f766e', Rose:'#be185d', Amber:'#b4530
 const Logo = () => { const [bad,setBad]=useState(false); return <Link to="/" className="logo">{bad?'BUILDSHIFT':<img src="/assets/brand/buildshift-logo.png" alt="BUILDSHIFT" onError={()=>setBad(true)}/>}</Link>; };
 const all = industries.flatMap(g=>g.list.map((b,n)=>({g,b,n,to:`/${g.slug}/${n}`})));
 
+function ThemeButton() {
+  const [t,setT]=useState(()=>{ try { return localStorage.getItem('theme')||'dark'; } catch { return 'dark'; } });
+  useEffect(()=>{ document.documentElement.dataset.theme=t; try { localStorage.setItem('theme',t); } catch {} },[t]);
+  return <button className="mode" onClick={()=>setT(t==='dark'?'light':'dark')}>{t==='dark'?'Light mode':'Dark mode'}</button>;
+}
+
 function Header() {
   const [open,setOpen]=useState(''), [find,setFind]=useState(''), {pathname,hash,key}=useLocation();
   useEffect(()=>{ setOpen(''); setFind(''); hash?document.getElementById(hash.slice(1))?.scrollIntoView():scrollTo(0,0); },[pathname,hash,key]);
@@ -24,7 +30,7 @@ function Header() {
   const hits = find==='search' ? [] : all.filter(x=>(x.b[0]+x.g.name).toLowerCase().includes(find.toLowerCase())).slice(0,8);
   return <header><Logo/><button className="burger" onClick={()=>setOpen(open?'':'all')}>Menu</button>
     <nav className={open?'open':''}>{Object.keys(menus).map(m=><button key={m} aria-expanded={open===m} onClick={()=>setOpen(open===m?'':m)}>{m} ▾</button>)}
-      <button onClick={()=>{setOpen('');setFind(find?'':'search')}}>Search</button><button className="btn" onClick={()=>book()}>Book</button></nav>
+      <button onClick={()=>{setOpen('');setFind(find?'':'search')}}>Search</button></nav><div className="actions"><ThemeButton/><button className="btn" onClick={()=>book()}>Book</button></div>
     {menus[open||''] || open==='all' ? <div className="mega">{(menus[open]||Object.values(menus).flat()).map(([l,to])=><Link key={l} to={to}>{l}</Link>)}</div> : null}
     {find && <div className="mega"><input autoFocus placeholder="Search your business" onChange={e=>setFind(e.target.value||'search')}/>{hits.map(x=><Link key={x.to} to={x.to}>{x.b[0]}</Link>)}{find!=='search'&&!hits.length&&<button onClick={()=>book()}>Not listed? Book</button>}</div>}
   </header>;
