@@ -3,7 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Routes, Route, Link, useParams, useLocation } from 'react-router-dom';
 import site from './config/site';
 import projects from './config/projects';
-import { Shop, Account, Policy } from './app';
+import { Shop, Account, Policy, API } from './app';
+import { apply } from './content';
 import './styles.css';
 
 const nav = [['Home','top'],['Services','services'],['Work','work'],['Process','process'],['About','about'],['Contact','contact']];
@@ -97,9 +98,15 @@ function Detail() {
 }
 const NotFound = () => <section className="page"><h1>Page not found</h1><Link className="btn" to="/">Go to the homepage</Link></section>;
 
-createRoot(document.getElementById('root')).render(<BrowserRouter><Header/><main>
+function App() {
+  const [,setVersion] = useState(0);
+  useEffect(() => { const update = () => setVersion(v=>v+1); addEventListener('content',update);
+    fetch(API+'/content').then(r=>r.ok?r.json():null).then(apply).catch(()=>{}); return () => removeEventListener('content',update); }, []);
+  return <BrowserRouter><Header/><main>
   <Routes><Route path="/" element={<Home/>}/><Route path="/work/:slug" element={<Detail/>}/><Route path="/shop" element={<Shop/>}/><Route path="/account" element={<Account/>}/><Route path="/privacy" element={<Policy type="privacy"/>}/><Route path="/terms" element={<Policy type="terms"/>}/><Route path="*" element={<NotFound/>}/></Routes></main>
   <footer><Logo/><p>Build beyond ordinary.</p>{site.email&&<p><a href={'mailto:'+site.email}>{site.email}</a></p>}{[site.phone,site.location].filter(Boolean).map(x=><p key={x}>{x}</p>)}
     {site.socials.map(s=><a key={s.url} href={s.url}>{s.label}</a>)}<p>© {new Date().getFullYear()} BUILDSHIFT. All rights reserved.</p><Link to="/privacy">Privacy policy</Link> <Link to="/terms">Terms</Link> <a href="#root">Back to top</a></footer>
   {site.whatsapp && <a className="btn wa" href={`https://wa.me/${site.whatsapp}?text=${encodeURIComponent('Hi BUILDSHIFT, I’d like to discuss a project.')}`} target="_blank" rel="noreferrer">WhatsApp</a>}
-</BrowserRouter>);
+</BrowserRouter>;
+}
+createRoot(document.getElementById('root')).render(<App/>);

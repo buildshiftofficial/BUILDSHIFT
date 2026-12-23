@@ -20,6 +20,16 @@ const newUser = async (b,role) => { const {name,email,password}=b||{};
   const [u] = await q('insert into users(name,email,hash,role) values($1,$2,$3,$4) on conflict(email) do nothing returning id,name,role',[name.trim(),email.toLowerCase(),await bcrypt.hash(password,12),role]); return u; };
 const session = u => ({token:jwt.sign({id:u.id},JWT_SECRET,{expiresIn:'7d'}), name:u.name, role:u.role});
 
+await q(`create table if not exists content(id int primary key,data jsonb not null); create table if not exists images(id serial primary key,type text not null,data bytea not null)`);
+app.get('/content',h(async(_,res)=>{ const [c]=await q('select data from content where id=1'); res.json(c?.data??null); }));
+app.put('/content',only('admin'),h(async(req,res)=>{ const {site,projects}=req.body||{}, link=u=>!u||/^https:\/\//.test(u), text=v=>typeof v==='string';
+  const ok = site && ['email','phone','whatsapp','location'].every(k=>text(site[k])) && Array.isArray(site.socials) && site.socials.every(x=>text(x.label)&&link(x.url)) && Array.isArray(projects) && projects.length<=30
+    && projects.every(p=>p.name?.trim()&&p.slug&&text(p.category)&&text(p.text)&&link(p.liveUrl)&&[p.images,p.stack,p.features].every(Array.isArray)) && new Set(projects.map(p=>p.slug)).size===projects.length;
+  if(!ok) return fail(res,400,'Each project needs a unique name, and links must start with https://');
+  await q('insert into content(id,data) values(1,$1) on conflict(id) do update set data=$1',[JSON.stringify({site,projects})]); res.json({ok:true}); }));
+app.post('/images',only('admin'),express.raw({type:['image/png','image/jpeg','image/webp'],limit:'2mb'}),h(async(req,res)=>{ if(!Buffer.isBuffer(req.body)||!req.body.length) return fail(res,400,'Use a PNG, JPG or WebP under 2 MB.');
+  const [i]=await q('insert into images(type,data) values($1,$2) returning id',[req.get('content-type'),req.body]); res.json(i); }));
+app.get('/images/:id',h(async(req,res)=>{ const [i]=await q('select type,data from images where id=$1',[parseInt(req.params.id)||0]); if(!i) return fail(res,404,'No image.'); res.set({'Content-Type':i.type,'Cache-Control':'public,max-age=31536000','X-Content-Type-Options':'nosniff'}).send(i.data); }));
 app.get('/health',(_,res)=>res.send('ok'));
 app.post('/register',slow,h(async(req,res)=>{ const u=await newUser(req.body,'user'); u?res.json(session(u)):fail(res,400,'Use a new email and a password of 8 or more characters.'); }));
 app.post('/login',slow,h(async(req,res)=>{ const [u]=await q('select * from users where email=$1',[String(req.body.email).toLowerCase()]);
