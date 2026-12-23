@@ -43,3 +43,15 @@ section,section:nth-of-type(odd),section.dark{background:#07060f;color:#f7f5fc;b
 .frame{aspect-ratio:16/10;overflow:hidden;position:relative;background:#171230}.frame img{width:100%;height:100%;object-fit:cover}.frame iframe{position:absolute;width:400%;height:400%;border:0;transform:scale(.25);transform-origin:0 0;pointer-events:none}
 .cta{background:linear-gradient(135deg,#6d3be8,#3b1d8f);border-radius:12px;padding:1.5rem}.cta p{color:#e4dcff}.cta .btn{background:#fff;color:#3b1d8f;border-color:#fff}
 @media(max-width:900px){.lead,.trio{grid-template-columns:minmax(0,1fr)}.mac{transform:none}}
+/* calm pass, adapted from the unslop skill by @heydamir (CC BY 4.0) */
+:root{--a:#7c4ddb;--bg:#121114;--s:#1b1a1f;--line:#ffffff17;--t2:#b4b1bc}
+body,header,footer,section,section:nth-of-type(odd),section.dark,.lead{background:var(--bg)!important}
+section,header,footer,section.dark{border-color:var(--line)}p,.list span,.trio li,.work span,.four button{color:var(--t2)}
+h1,h2,h3{font-weight:600;letter-spacing:-.015em}h1{font-size:clamp(2.25rem,4vw,3.5rem)}h2{font-size:clamp(1.75rem,3vw,2.25rem)}b,strong{font-weight:600}
+em,small,.record p,.card b{color:#b9a3ee}body{font-variant-numeric:tabular-nums}
+.card,.tabs button,.record,.modal>div,.mega,.four button,.work>a,.record .card{background:var(--s);border-color:var(--line)}.tabs [aria-pressed=true]{background:#26242c;border-color:var(--a)}
+.btn{border-radius:8px;transition:background-color .15s,border-color .15s}.btn:hover{background:#6a3cc7}.btn.line{border-color:#ffffff40}
+.laptop,.phone,a.card:hover,.float{box-shadow:none}.cta{background:var(--s);border:1px solid var(--line)}.cta p{color:var(--t2)}.cta .btn{background:var(--a);border-color:var(--a);color:#fff}
+.lead .devices{color:#1d1a2b}.lead .pane p{color:#5b586b}.lead{grid-template-columns:1fr 1.25fr}.tech{font-size:.9rem;margin-top:24px}.four button b{margin-bottom:4px}
+section{padding:64px max(5vw,calc((100% - 1200px)/2))}
+@media(max-width:1000px){.lead{grid-template-columns:minmax(0,1fr)}}
