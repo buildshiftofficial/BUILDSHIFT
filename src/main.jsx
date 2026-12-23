@@ -1,110 +1,55 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Routes, Route, Link, useParams, useLocation } from 'react-router-dom';
+import industries from './data';
 import site from './config/site';
 import projects from './config/projects';
-import { Shop, Account, Policy } from './app';
-import Showcase from './showcase';
+import { View, Demo, layouts } from './views';
+import { Home, Industry, Booking, book } from './sections';
 import './styles.css';
 
-const nav = [['Home','top'],['Services','services'],['Work','work'],['Process','process'],['About','about'],['Contact','contact']];
-const services = [
- ['Business websites','Sites for companies, startups, local businesses and brands, structured so visitors can find what you offer and get in touch.'],
- ['Web applications','Custom tools with sign-in, dashboards and interactive features.'],
- ['E-commerce','Product catalogues, carts and checkout for selling online.'],
- ['SaaS development','Subscription products and productivity software that can grow.'],
- ['Website redesign','Better design, usability and mobile layouts for an outdated site.'],
- ['Maintenance and support','Bug fixes, improvements and technical help after launch.']];
-const steps = [['Discovery','We learn your business, audience and goals.'],['Strategy and design','We plan structure, brand direction and interface.'],['Development','We build the site or application.'],['Testing','We check devices, functions, accessibility and speed.'],['Launch and support','We deploy, hand over and discuss what comes next.']];
-const faqs = [
- ['What do you build?','Business websites, online stores, web applications and SaaS products.'],
- ['How does the process work?','Discovery, design, development, testing, then launch.'],
- ['How long does a website take?','It depends on scope and content. We give a timeline after reviewing your requirements.'],
- ['Can you redesign my existing site?','Yes. Send us the link and what isn’t working.'],
- ['Do you offer maintenance?','Yes, on terms agreed for your project.'],
- ['Can you build custom applications?','Yes. Describe the workflow you need and we’ll confirm what’s feasible.'],
- ['How do I get a quotation?','Fill in the enquiry form below.'],
- ['Do you help with hosting and deployment?','Yes. Hosting and domain fees are discussed separately.']];
+const mail = (s='Project enquiry') => `mailto:${site.email}?subject=${encodeURIComponent(s)}`;
+const themes = { Violet:'#6b3fe0', Teal:'#0f766e', Rose:'#be185d', Amber:'#b45309', Blue:'#1d4ed8' };
 
-const mail = () => 'mailto:'+site.email+'?subject=Project enquiry';
-const Logo = () => { const [bad,setBad] = useState(false); return <Link to="/#top" className="logo">{bad ? 'BUILDSHIFT' : <img src="/assets/brand/buildshift-logo.png" alt="BUILDSHIFT" onError={()=>setBad(true)}/>}</Link>; };
+const Logo = () => { const [bad,setBad]=useState(false); return <Link to="/" className="logo">{bad?'BUILDSHIFT':<img src="/assets/brand/buildshift-logo.png" alt="BUILDSHIFT" onError={()=>setBad(true)}/>}</Link>; };
+const all = industries.flatMap(g=>g.list.map((b,n)=>({g,b,n,to:`/${g.slug}/${n}`})));
 
 function Header() {
-  const [open,setOpen] = useState(false), [active,setActive] = useState('top'), { pathname, hash, key } = useLocation();
-  useEffect(() => { setOpen(false); hash ? document.getElementById(hash.slice(1))?.scrollIntoView() : window.scrollTo(0,0); }, [pathname,hash,key]);
-  useEffect(() => { const o = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && setActive(e.target.id)), { rootMargin:'-45% 0px -50%' });
-    nav.forEach(([,id]) => { const el = document.getElementById(id); el && o.observe(el); }); return () => o.disconnect(); }, [pathname]);
-  return <><div className="topbar"><span>Web development and digital solutions</span><a href={mail()}>{site.email}</a></div><header><Logo/>
-    <button className="menu" aria-expanded={open} aria-controls="nav" onClick={()=>setOpen(!open)}>{open?'Close':'Menu'}</button>
-    <nav id="nav" className={open?'open':''}>{nav.map(([n,id]) => <Link key={id} to={'/#'+id} aria-current={pathname==='/'&&active===id?'true':undefined}>{n}</Link>)}
-      <Link to="/shop">Order</Link><Link to="/account">Sign in</Link><Link className="btn" to="/#contact">Start a project</Link></nav></header></>;
+  const [open,setOpen]=useState(''), [find,setFind]=useState(''), {pathname,hash,key}=useLocation();
+  useEffect(()=>{ setOpen(''); setFind(''); hash?document.getElementById(hash.slice(1))?.scrollIntoView():scrollTo(0,0); },[pathname,hash,key]);
+  const menus = {
+    'What we build': layouts.map((l,i)=>[l,`/healthcare/0?layout=${i}`]),
+    Industries: industries.map(g=>[g.name,'/'+g.slug]),
+    'How we work': [['Our process','/#process'],['Concept projects','/#projects'],['Questions','/#questions']] };
+  const hits = find==='search' ? [] : all.filter(x=>(x.b[0]+x.g.name).toLowerCase().includes(find.toLowerCase())).slice(0,8);
+  return <header><Logo/><button className="burger" onClick={()=>setOpen(open?'':'all')}>Menu</button>
+    <nav className={open?'open':''}>{Object.keys(menus).map(m=><button key={m} aria-expanded={open===m} onClick={()=>setOpen(open===m?'':m)}>{m} ▾</button>)}
+      <button onClick={()=>{setOpen('');setFind(find?'':'search')}}>Search</button><button className="btn" onClick={()=>book()}>Book</button></nav>
+    {menus[open||''] || open==='all' ? <div className="mega">{(menus[open]||Object.values(menus).flat()).map(([l,to])=><Link key={l} to={to}>{l}</Link>)}</div> : null}
+    {find && <div className="mega"><input autoFocus placeholder="Search your business" onChange={e=>setFind(e.target.value||'search')}/>{hits.map(x=><Link key={x.to} to={x.to}>{x.b[0]}</Link>)}{find!=='search'&&!hits.length&&<button onClick={()=>book()}>Not listed? Book</button>}</div>}
+  </header>;
 }
 
-const Shot = ({p,i=0}) => <figure className="browser"><div><i/><i/><i/></div>{p.images[i] ? <img src={p.images[i]} alt={p.name+' screenshot'} loading="lazy"/> : <p><b>{p.name}</b>Screenshot coming soon</p>}</figure>;
-
-function Contact() {
-  const [state,setState] = useState('idle'), [msg,setMsg] = useState('');
-  async function send(e) {
-    e.preventDefault(); const f = e.currentTarget, d = Object.fromEntries(new FormData(f));
-    if (d.website) return;
-    if (site.formEndpoint) {
-      setState('sending');
-      try { const r = await fetch(site.formEndpoint,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(d)});
-        if (!r.ok) throw 0; f.reset(); setMsg('Enquiry sent.'); }
-      catch { setMsg('Your enquiry was not sent. Check your connection and try again.'); }
-    } else if (site.email) {
-      location.href = `mailto:${site.email}?subject=Project enquiry&body=${encodeURIComponent(Object.entries(d).filter(([k])=>k!=='website').map(([k,v])=>k+': '+v).join('\n'))}`;
-      setMsg('Your email app should open. Press send there to complete your enquiry.');
-    } else setMsg('Online enquiries are not set up yet, so nothing was sent.');
-    setState('idle');
-  }
-  const input = (name,label,type='text',req=true) => <label>{label}<input name={name} type={type} required={req}/></label>;
-  const select = (name,label,opts) => <label>{label}<select name={name} required defaultValue=""><option value="" disabled>Choose one</option>{opts.map(o=><option key={o}>{o}</option>)}</select></label>;
-  return <section id="contact"><h2>Have an idea? Let’s make it real.</h2><p>Tell us about your business, your goals and what you want to build.</p>
-    <form onSubmit={send}>
-      {input('name','Full name')}{input('business','Business or brand name')}{input('email','Email address','email')}{input('phone','Phone number (optional)','tel',false)}
-      {select('type','Project type',['Business Website','E-commerce Website','Web Application','SaaS Product','Website Redesign','Other'])}
-      {select('budget','Estimated budget',site.budgets)}{select('timeline','Expected timeline',['Within 1 month','1–3 months','3+ months','Flexible'])}
-      <label className="wide">Project description<textarea name="description" rows="5" minLength="20" required/></label>
-      <input className="hp" name="website" tabIndex="-1" autoComplete="off" aria-hidden="true"/>
-      <button className="btn" disabled={state==='sending'}>{state==='sending'?'Sending…':'Send enquiry'}</button>
-      <p className="wide" role="status">{msg}</p>
-    </form></section>;
+function Layout() {
+  const {slug,n}=useParams(), {search}=useLocation(), g=industries.find(x=>x.slug===slug), b=g?.list[n];
+  const [kind,setKind]=useState(0), [theme,setTheme]=useState('Violet');
+  useEffect(()=>{ const q=new URLSearchParams(search).get('layout'); setKind(q===null?Number(n)%6:Math.min(6,Math.max(0,Number(q)||0))); },[slug,n,search]);
+  if (!b) return <Page title="Page not found"/>;
+  return <section className="page" style={{'--a':themes[theme]}}><Link to={'/'+g.slug}>← {g.name}</Link><h1>{b[0]}</h1><p>{b[1]}. Choose a layout and theme. Screens are examples with invented data.</p>
+    <div className="chips">{layouts.map((l,i)=><button key={l} aria-pressed={kind===i} onClick={()=>setKind(i)}>{l}</button>)}</div>
+    <div className="chips">{Object.entries(themes).map(([t,c])=><button key={t} aria-pressed={theme===t} onClick={()=>setTheme(t)}><i className="dot" style={{background:c}}/>{t}</button>)}</div>
+    <Demo key={slug+n} ind={g} unit={b[2]} kind={kind} title={b[0]}/>
+    <button className="btn" onClick={()=>book({slug,business:b[0],layout:layouts[kind],theme})}>Book this design</button></section>;
 }
+const Page = ({title,children}) => <section className="page"><h1>{title}</h1>{children}<Link to="/">Back to home</Link></section>;
 
-const Home = () => <>
-  <section id="top" className="hero"><div><h1>Build beyond ordinary.</h1>
-    <p>We build business websites and web applications that move your business forward.</p>
-    <Link className="btn" to="/#contact">Start a project</Link><Link className="btn ghost" to="/shop">Build your package</Link><a className="btn ghost" href={mail()}>Send us a mail</a></div>
-    <div className="brandpanel"><img src="/assets/brand/buildshift-logo.png" alt="BUILDSHIFT logo"/></div></section>
-  <ul className="strip">{['Responsive development','Modern technologies','Performance focused','Business-oriented solutions'].map(x=><li key={x}>{x}</li>)}</ul>
-  <Showcase/>
-  <section id="services"><h2>Digital solutions built around your business.</h2><div className="rows">{services.map(([t,d])=><details key={t} name="s"><summary>{t}</summary><p>{d}</p><Link to="/#contact">Ask about this service</Link></details>)}</div></section>
-  <section id="work"><h2>A few things we’ve built.</h2><p>These are concept projects created by BUILDSHIFT, not client work.</p>
-    {projects.map(p=><article className="project" key={p.slug}><Shot p={p}/><div><h3>{p.name}</h3><p>{p.category} (concept)</p><p>{p.text}</p>{p.stack.length>0&&<p>{p.stack.join(', ')}</p>}
-      <Link className="btn ghost" to={'/work/'+p.slug}>Read case study</Link> {p.liveUrl ? <a className="btn" href={p.liveUrl} target="_blank" rel="noreferrer">View project</a> : <span>Live link coming soon</span>}</div></article>)}</section>
-  <section id="process"><h2>From first idea to final launch.</h2><ol>{steps.map(([t,d])=><li key={t}><b>{t}</b><span>{d}</span></li>)}</ol></section>
-  <section id="about"><h2>Small studio mindset. Big digital ambitions.</h2><p>BUILDSHIFT is a growing, independent web development studio. We care about the details, write maintainable code and design around the people who will use what we build. We communicate clearly and keep improving.</p></section>
-  <section id="tech"><h2>Built with modern technology.</h2><p>Frontend: HTML, CSS, JavaScript, React, Next.js, Tailwind CSS.</p><p>Backend and data: Node.js, Express, REST APIs, PostgreSQL, MongoDB.</p><p>Tools: Git, GitHub, VS Code, Vercel.</p></section>
-  <section id="why"><h2>Why choose us.</h2><p>We build around your goals, design something distinct, make it work across devices, keep the code maintainable, watch performance and communicate clearly.</p></section>
-  <section id="faq"><h2>Common questions</h2><div className="rows">{faqs.map(([q,a])=><details key={q} name="f"><summary>{q}</summary><p>{a}</p></details>)}</div></section>
-  <Contact/></>;
-
-function Detail() {
-  const p = projects.find(x=>x.slug===useParams().slug);
-  if (!p) return <NotFound/>;
-  return <section className="page"><h1>{p.name}</h1><p>{p.category}. A concept project by BUILDSHIFT.</p><p>{p.text}</p>
-    <ul>{p.features.map(f=><li key={f}>{f}</li>)}</ul>{(p.images.length?p.images:['']).map((_,i)=><Shot key={i} p={p} i={i}/>)}
-    {p.liveUrl&&<a className="btn" href={p.liveUrl} target="_blank" rel="noreferrer">View project</a>} <Link to="/#work">Back to work</Link></section>;
-}
-const NotFound = () => <section className="page"><h1>Page not found</h1><Link className="btn" to="/">Go to the homepage</Link></section>;
-
-function App() {
-  return <BrowserRouter><Header/><main>
-  <Routes><Route path="/" element={<Home/>}/><Route path="/work/:slug" element={<Detail/>}/><Route path="/shop" element={<Shop/>}/><Route path="/account" element={<Account/>}/><Route path="/privacy" element={<Policy type="privacy"/>}/><Route path="/terms" element={<Policy type="terms"/>}/><Route path="*" element={<NotFound/>}/></Routes></main>
-  <footer><Logo/><p>Build beyond ordinary.</p>{site.email&&<p><a href={'mailto:'+site.email}>{site.email}</a></p>}{[site.phone,site.location].filter(Boolean).map(x=><p key={x}>{x}</p>)}
-    {site.socials.map(s=><a key={s.url} href={s.url}>{s.label}</a>)}<p>© {new Date().getFullYear()} BUILDSHIFT. All rights reserved.</p><Link to="/privacy">Privacy policy</Link> <Link to="/terms">Terms</Link> <a href="#root">Back to top</a></footer>
-  <a className="btn wa" href={mail()}>Send us a mail</a>
-</BrowserRouter>;
-}
-createRoot(document.getElementById('root')).render(<App/>);
+createRoot(document.getElementById('root')).render(<BrowserRouter><Header/><main><Routes>
+  <Route path="/" element={<Home/>}/><Route path="/:slug" element={<Industry/>}/><Route path="/:slug/:n" element={<Layout/>}/>
+  <Route path="/privacy" element={<Page title="Privacy policy"><p>When you use the Book form we collect your name, business details, email, phone and logo, and email them to ourselves through Resend so we can reply. Our host (Vercel) and Google Fonts receive technical data such as your IP address. Email us to have your details deleted.</p></Page>}/>
+  <Route path="/terms" element={<Page title="Terms of use"><p>Layouts and sample data are illustrations, not client work. Work begins only after scope, price and timeline are agreed in writing. All BUILDSHIFT site content is all rights reserved.</p></Page>}/>
+  <Route path="*" element={<Page title="Page not found"/>}/></Routes></main>
+  <footer><div><Logo/><p>Build beyond ordinary.</p><a href={mail()}>{site.email}</a></div>
+    <div><b>Industries</b>{industries.map(g=><Link key={g.slug} to={'/'+g.slug}>{g.name}</Link>)}</div>
+    <div><b>Company</b><Link to="/#process">How we work</Link><Link to="/#projects">Projects</Link><Link to="/#questions">Questions</Link></div>
+    <div><b>Legal</b><Link to="/privacy">Privacy</Link><Link to="/terms">Terms</Link></div><p>© {new Date().getFullYear()} BUILDSHIFT. All rights reserved.</p></footer>
+  <button className="btn float" onClick={()=>book()}>Book</button><Booking/></BrowserRouter>);
